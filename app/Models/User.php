@@ -8,6 +8,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class User extends Authenticatable
 {
@@ -68,5 +69,16 @@ class User extends Authenticatable
     public function stockLogs(): HasMany
     {
         return $this->hasMany(StockLog::class, 'created_by');
+    }
+
+    /**
+     * Produk yang disimpan Customer di Wishlist.
+     */
+    public function wishlistProducts(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Product::class,
+            'wishlists'
+        )->withTimestamps();
     }
 }

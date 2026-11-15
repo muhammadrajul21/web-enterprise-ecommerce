@@ -53,4 +53,15 @@ class Product extends Model
             'product_collections'
         )->withTimestamps();
     }
+
+    /**
+     * Customer yang menyimpan produk ini di Wishlist.
+     */
+    public function wishlistedByUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'wishlists'
+        )->withTimestamps();
+    }
 }

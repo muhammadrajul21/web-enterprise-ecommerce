@@ -252,7 +252,21 @@ route('login'),
 
             </a>
 
+            {{-- WISHLIST --}}
 
+            @auth
+            @if(auth()->user()->role?->name === 'customer')
+            <a
+                href="{{ route('customer.wishlist.index') }}"
+                class="nav-icon"
+                aria-label="My Wishlist"
+                title="My Wishlist">
+
+                <i class="bi bi-heart"></i>
+
+            </a>
+            @endif
+            @endauth
 
             {{-- CART --}}
 
@@ -420,6 +434,15 @@ route('login'),
                 My account
 
             </a>
+            @if(auth()->user()->role?->name === 'customer')
+            <a
+                href="{{ route('customer.wishlist.index') }}"
+                class="btn-outline-store">
+
+                My Wishlist
+
+            </a>
+            @endif
 
 
             <form

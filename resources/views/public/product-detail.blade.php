@@ -478,120 +478,174 @@ return [
                 </form>
 
 
+
+
                 {{-- WISHLIST --}}
 
-                <button
-                    type="button"
-                    class="detail-wishlist-button"
-                    aria-label="Add to wishlist">
+                <div class="detail-wishlist-slot">
 
-                    <i class="bi bi-heart"></i>
+                    @if(auth()->check() && auth()->user()->role?->name === 'customer')
 
-                </button>
+                    @if($isWishlisted)
 
-            </div>
+                    <form
+                        action="{{ route('customer.wishlist.destroy', $product->id) }}"
+                        method="POST"
+                        class="detail-wishlist-form">
+
+                        @csrf
+                        @method('DELETE')
+
+                        <button
+                            type="submit"
+                            class="detail-wishlist-button is-active"
+                            aria-label="Remove from wishlist"
+                            title="Remove from Wishlist">
+
+                            <i class="bi bi-heart-fill"></i>
+
+                        </button>
+                    </form>
+
+                    @else
+
+                    <form
+                        action="{{ route('customer.wishlist.store', $product->id) }}"
+                        method="POST"
+                        class="detail-wishlist-form">
+
+                        @csrf
+
+                        <button
+                            type="submit"
+                            class="detail-wishlist-button"
+                            aria-label="Add to wishlist"
+                            title="Add to Wishlist">
+
+                            <i class="bi bi-heart"></i>
+
+                        </button>
+                    </form>
+
+                    @endif
+
+                    @elseif(!auth()->check())
+
+                    <a
+                        href="{{ route('login') }}"
+                        class="detail-wishlist-button"
+                        aria-label="Sign in to use wishlist"
+                        title="Sign in to use Wishlist">
+
+                        <i class="bi bi-heart"></i>
+
+                    </a>
+
+                    @endif
+
+                </div>
 
 
 
-            {{-- VARIANT STATUS MESSAGE --}}
+                {{-- VARIANT STATUS MESSAGE --}}
 
-            <p
-                id="variant-message"
-                class="variant-message">
+                <p
+                    id="variant-message"
+                    class="variant-message">
 
-                @if($totalStock > 0)
+                    @if($totalStock > 0)
 
-                Select available options
+                    Select available options
 
-                @else
+                    @else
 
-                Product is out of stock
+                    Product is out of stock
 
-                @endif
-
-            </p>
-
-
-            {{-- =========================
-                DESCRIPTION
-            ========================= --}}
-
-            <div class="product-description">
-
-                <h2>
-                    PRODUCT DETAILS
-                </h2>
-
-                <p>
-
-                    {{ $product->description
-                        ?: 'Everyday lifestyle product designed for comfort, simplicity, and modern daily use.' }}
+                    @endif
 
                 </p>
 
-            </div>
+
+                {{-- =========================
+                DESCRIPTION
+            ========================= --}}
+
+                <div class="product-description">
+
+                    <h2>
+                        PRODUCT DETAILS
+                    </h2>
+
+                    <p>
+
+                        {{ $product->description
+                        ?: 'Everyday lifestyle product designed for comfort, simplicity, and modern daily use.' }}
+
+                    </p>
+
+                </div>
 
 
-            {{-- =========================
+                {{-- =========================
                 AVAILABLE VARIANTS
             ========================= --}}
 
-            <div class="variant-section">
+                <div class="variant-section">
 
-                <h2>
-                    AVAILABLE VARIANTS
-                </h2>
-
-
-                @forelse($activeVariants as $variant)
-
-                <div class="variant-row">
-
-                    <div>
-
-                        <strong>
-                            {{ $variant->color ?: '-' }}
-                        </strong>
-
-                        <span>
-                            Size {{ $variant->size ?: '-' }}
-                        </span>
-
-                    </div>
+                    <h2>
+                        AVAILABLE VARIANTS
+                    </h2>
 
 
-                    <div>
+                    @forelse($activeVariants as $variant)
 
-                        <strong>
+                    <div class="variant-row">
 
-                            Rp {{ number_format(
+                        <div>
+
+                            <strong>
+                                {{ $variant->color ?: '-' }}
+                            </strong>
+
+                            <span>
+                                Size {{ $variant->size ?: '-' }}
+                            </span>
+
+                        </div>
+
+
+                        <div>
+
+                            <strong>
+
+                                Rp {{ number_format(
                                     $variant->price,
                                     0,
                                     ',',
                                     '.'
                                 ) }}
 
-                        </strong>
+                            </strong>
 
-                        <span>
-                            Stock: {{ $variant->stock }}
-                        </span>
+                            <span>
+                                Stock: {{ $variant->stock }}
+                            </span>
+
+                        </div>
 
                     </div>
 
+                    @empty
+
+                    <p class="no-variant-message">
+                        No available variants.
+                    </p>
+
+                    @endforelse
+
                 </div>
 
-                @empty
-
-                <p class="no-variant-message">
-                    No available variants.
-                </p>
-
-                @endforelse
-
             </div>
-
-        </div>
 
     </aside>
 

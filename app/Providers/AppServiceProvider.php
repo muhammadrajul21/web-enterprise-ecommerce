@@ -18,8 +18,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Data navigasi dibagikan ke navbar & footer.
-        // Di-memo per request supaya query tidak berjalan dua kali.
+        // Data navigasi dibagikan ke navbar dan footer.
         $nav = null;
 
         View::composer(
@@ -40,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
             }
         );
 
-        // Jumlah item di ikon keranjang (hanya untuk user yang login).
+        // Jumlah item di ikon Cart.
         View::composer('components.navbar', function ($view) {
 
             $count = 0;
@@ -55,5 +54,46 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with('cartCount', $count);
         });
+
+        // Status Wishlist untuk seluruh Product Card.
+        $wishlistProductIds = null;
+
+        View::composer(
+            'components.product-card',
+            function ($view) use (&$wishlistProductIds) {
+
+                $user = Auth::user();
+
+                $isCustomer = $user
+                    && $user->role?->name === 'customer';
+
+                if ($wishlistProductIds === null) {
+                    $wishlistProductIds = $isCustomer
+                        ? $user->wishlistProducts()
+                            ->pluck('products.id')
+                            ->map(fn ($id) => (int) $id)
+                            ->all()
+                        : [];
+                }
+
+                $product = $view->getData()['product'] ?? null;
+
+                $view->with(
+                    'showWishlist',
+                    !$user || $isCustomer
+                );
+
+                $view->with(
+                    'isWishlisted',
+                    $isCustomer
+                        && $product
+                        && in_array(
+                            (int) $product->id,
+                            $wishlistProductIds,
+                            true
+                        )
+                );
+            }
+        );
     }
 }

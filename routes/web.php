@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Customer\WishlistController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Owner\OperationalSummaryController as OwnerOperationalSummaryController;
 use App\Http\Controllers\Owner\ReportController as OwnerReportController;
@@ -898,6 +899,12 @@ Route::get('/product/{slug}', function ($slug) {
     $averageRating = $reviewCount > 0
         ? round($reviews->avg('rating'), 1)
         : 0;
+    $isWishlisted = auth()->check()
+        && auth()->user()->role?->name === 'customer'
+        && auth()->user()
+        ->wishlistProducts()
+        ->where('products.id', $product->id)
+        ->exists();
 
 
 
@@ -909,7 +916,8 @@ Route::get('/product/{slug}', function ($slug) {
             'relatedProducts',
             'reviews',
             'reviewCount',
-            'averageRating'
+            'averageRating',
+             'isWishlisted'
         )
     );
 })->name('product.detail');
@@ -1190,6 +1198,26 @@ Route::middleware('auth')
                     [AddressController::class, 'destroy']
 
                 )->name('customer.addresses.destroy');
+                /*
+|--------------------------------------------------------------------------
+| WISHLIST
+|--------------------------------------------------------------------------
+*/
+
+                Route::get(
+                    '/wishlist',
+                    [WishlistController::class, 'index']
+                )->name('customer.wishlist.index');
+
+                Route::post(
+                    '/wishlist/{product}',
+                    [WishlistController::class, 'store']
+                )->name('customer.wishlist.store');
+
+                Route::delete(
+                    '/wishlist/{product}',
+                    [WishlistController::class, 'destroy']
+                )->name('customer.wishlist.destroy');
 
 
 

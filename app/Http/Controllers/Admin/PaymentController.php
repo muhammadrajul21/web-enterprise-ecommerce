@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\StockLog;
+use App\Models\Voucher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,6 @@ class PaymentController extends Controller
                                 'like',
                                 '%' . $search . '%'
                             );
-
                         }
                     )
                     ->orWhereHas(
@@ -65,10 +65,8 @@ class PaymentController extends Controller
                                     'like',
                                     '%' . $search . '%'
                                 );
-
                         }
                     );
-
             });
         }
 
@@ -144,6 +142,39 @@ class PaymentController extends Controller
                         'Status order tidak sesuai untuk diverifikasi.'
                     );
                 }
+                /*
+|--------------------------------------------------------------------------
+| COUNT VOUCHER USAGE
+|--------------------------------------------------------------------------
+*/
+
+                if ($order->voucher_id !== null) {
+
+                    // Lock voucher agar kuota tidak dihitung bersamaan
+                    $voucher = Voucher::query()
+                        ->whereKey($order->voucher_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$voucher) {
+                        throw new \RuntimeException(
+                            'Voucher yang digunakan pada pesanan tidak ditemukan.'
+                        );
+                    }
+
+                    // Pastikan kuota masih tersedia
+                    if (
+                        $voucher->usage_limit !== null
+                        && $voucher->used_count >= $voucher->usage_limit
+                    ) {
+                        throw new \RuntimeException(
+                            'Kuota voucher sudah habis. Pembayaran belum dapat diverifikasi.'
+                        );
+                    }
+
+                    // Tambahkan jumlah pemakaian tepat satu kali
+                    $voucher->increment('used_count');
+                }
 
 
                 /*
@@ -177,8 +208,8 @@ class PaymentController extends Controller
 
                         throw new \RuntimeException(
                             'Variant untuk '
-                            . $item->product_name
-                            . ' tidak tersedia.'
+                                . $item->product_name
+                                . ' tidak tersedia.'
                         );
                     }
 
@@ -199,8 +230,8 @@ class PaymentController extends Controller
 
                         throw new \RuntimeException(
                             'Variant untuk '
-                            . $item->product_name
-                            . ' tidak ditemukan.'
+                                . $item->product_name
+                                . ' tidak ditemukan.'
                         );
                     }
 
@@ -212,8 +243,8 @@ class PaymentController extends Controller
 
                         throw new \RuntimeException(
                             'Stok '
-                            . $item->product_name
-                            . ' tidak mencukupi.'
+                                . $item->product_name
+                                . ' tidak mencukupi.'
                         );
                     }
 
@@ -244,32 +275,32 @@ class PaymentController extends Controller
 
                     StockLog::create([
                         'variant_id' =>
-                            $variant->id,
+                        $variant->id,
 
                         'type' =>
-                            'OUT',
+                        'OUT',
 
                         'quantity' =>
-                            $item->quantity,
+                        $item->quantity,
 
                         'stock_before' =>
-                            $stockBefore,
+                        $stockBefore,
 
                         'stock_after' =>
-                            $stockAfter,
+                        $stockAfter,
 
                         'reference_type' =>
-                            'order',
+                        'order',
 
                         'reference_id' =>
-                            $order->id,
+                        $order->id,
 
                         'note' =>
-                            'Stock deducted after payment verification for order '
+                        'Stock deducted after payment verification for order '
                             . $order->order_code,
 
                         'created_by' =>
-                            Auth::id(),
+                        Auth::id(),
                     ]);
                 }
 
@@ -282,16 +313,16 @@ class PaymentController extends Controller
 
                 $lockedPayment->update([
                     'status' =>
-                        'verified',
+                    'verified',
 
                     'verified_by' =>
-                        Auth::id(),
+                    Auth::id(),
 
                     'verified_at' =>
-                        now(),
+                    now(),
 
                     'rejection_reason' =>
-                        null,
+                    null,
                 ]);
 
 
@@ -303,13 +334,12 @@ class PaymentController extends Controller
 
                 $order->update([
                     'status' =>
-                        'processing',
+                    'processing',
 
                     'paid_at' =>
-                        $lockedPayment->paid_at
+                    $lockedPayment->paid_at
                         ?? now(),
                 ]);
-
             });
 
 
@@ -317,14 +347,12 @@ class PaymentController extends Controller
                 'success',
                 'Pembayaran berhasil diverifikasi dan stok produk telah diperbarui.'
             );
-
         } catch (\RuntimeException $exception) {
 
             return back()->with(
                 'error',
                 $exception->getMessage()
             );
-
         }
     }
 
@@ -361,30 +389,29 @@ class PaymentController extends Controller
 
             $payment->update([
                 'status' =>
-                    'rejected',
+                'rejected',
 
                 'verified_by' =>
-                    Auth::id(),
+                Auth::id(),
 
                 'verified_at' =>
-                    now(),
+                now(),
 
                 'rejection_reason' =>
-                    $request->rejection_reason,
+                $request->rejection_reason,
             ]);
 
 
             $payment->order->update([
                 'status' =>
-                    'cancelled',
+                'cancelled',
 
                 'cancelled_at' =>
-                    now(),
+                now(),
 
                 'cancel_reason' =>
-                    $request->rejection_reason,
+                $request->rejection_reason,
             ]);
-
         });
 
 

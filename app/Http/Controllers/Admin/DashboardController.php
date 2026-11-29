@@ -76,6 +76,15 @@ class DashboardController extends Controller
             ->latest()
             ->take(5)
             ->get();
+        // Notifikasi untuk Admin yang sedang login.
+        $admin = auth()->user();
+
+        $unreadNotificationCount = $admin->unreadNotifications()->count();
+
+        $recentNotifications = $admin->notifications()
+            ->latest()
+            ->take(5)
+            ->get();
 
 
         return view(
@@ -89,8 +98,36 @@ class DashboardController extends Controller
                 'totalRevenue',
                 'orderStatusCounts',
                 'recentOrders',
-                'recentPendingPayments'
+                'recentPendingPayments',
+                'unreadNotificationCount',
+                'recentNotifications',
             )
         );
     }
+    /**
+ * Membuka notifikasi dan menandainya sebagai sudah dibaca.
+ */
+public function openNotification(string $notification)
+{
+    $adminNotification = auth()->user()
+        ->notifications()
+        ->whereKey($notification)
+        ->firstOrFail();
+
+    $adminNotification->markAsRead();
+
+    $orderId = data_get(
+        $adminNotification->data,
+        'order_id'
+    );
+
+    if ($orderId) {
+        return redirect()->route(
+            'admin.orders.show',
+            $orderId
+        );
+    }
+
+    return redirect()->route('admin.dashboard');
+}
 }

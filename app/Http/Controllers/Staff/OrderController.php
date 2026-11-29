@@ -298,23 +298,22 @@ class OrderController extends Controller
 
 
 
-
     /**
-     * Mengkonfirmasi barang sudah diterima customer.
-     * Order otomatis berubah dari Shipped
-     * menjadi Completed.
-     */
-    /**
-     * Endpoint lama POD dinonaktifkan.
-     * Pesanan dikonfirmasi oleh pelanggan atau
-     * diselesaikan otomatis setelah masa tenggang.
+     * Endpoint lama Proof of Delivery dinonaktifkan.
+     *
+     * Staff hanya bertugas mengelola proses pengiriman.
+     * Customer dapat mengonfirmasi penerimaan mulai tanggal ETA.
+     * Admin dapat menyelesaikan pesanan secara manual setelah
+     * ETA terlewati dengan bukti foto dari kurir.
      */
     public function markDelivered(Request $request, Order $order)
     {
         return back()->with(
             'error',
-            'Verifikasi POD oleh Staff sudah dinonaktifkan. ' .
-                'Pesanan dikonfirmasi oleh pelanggan atau diselesaikan otomatis setelah masa tenggang.'
+            'Staff tidak melakukan penyelesaian pesanan. ' .
+                'Customer dapat mengonfirmasi penerimaan mulai tanggal ETA, ' .
+                'atau Admin dapat menyelesaikan pesanan secara manual ' .
+                'setelah ETA terlewati dengan bukti foto kurir.'
         );
     }
 }

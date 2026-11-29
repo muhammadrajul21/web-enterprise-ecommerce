@@ -18,7 +18,7 @@
 
     <link
         rel="stylesheet"
-        href="{{ asset('css/admin/orders.css') }}">
+        href="{{ asset('css/admin/orders.css') }}?v={{ filemtime(public_path('css/admin/orders.css')) }}">
 </head>
 
 
@@ -1050,8 +1050,188 @@
                 </section>
 
             </div>
+            @php
+            $hasActiveComplaint = $order->complaints
+            ->whereIn('status', ['open', 'investigating'])
+            ->isNotEmpty();
+            @endphp
+            @if ($order->status === 'shipped' && $hasActiveComplaint)
+
+            <section class="detail-card detail-card-full" style="margin-top: 24px;">
+
+                <div class="detail-card-title">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <h2>Order Completion On Hold</h2>
+                </div>
+
+                <p style="color: #b7791f;">
+                    Pesanan ini memiliki komplain yang masih diproses.
+                    Admin harus menyelesaikan komplain terlebih dahulu
+                    sebelum dapat menyelesaikan pesanan.
+                </p>
+
+                <a href="{{ route('admin.complaints.index') }}"
+                    class="logout-button"
+                    style="display: inline-block; text-decoration: none; margin-top: 12px;">
+                    Lihat Komplain
+                </a>
+
+            </section>
+
+            @endif
+            {{-- MANUAL ORDER COMPLETION --}}
+            @if ($order->status === 'shipped' && !$hasActiveComplaint)
+
+            <section class="detail-card detail-card-full" style="margin-top: 24px;">
+
+                <div class="detail-card-title">
+                    <i class="bi bi-check-circle"></i>
+                    <h2>Manual Order Completion</h2>
+                </div>
+
+                <p>
+                    Admin dapat menyelesaikan pesanan setelah tanggal ETA akhir
+                    terlewati dengan mengunggah foto bukti dari kurir.
+                </p>
+
+                @if (
+                $order->estimated_delivery_end
+                && now()->toDateString() > $order->estimated_delivery_end->toDateString()
+                )
+
+                <p>
+                    <strong>ETA Akhir:</strong>
+                    {{ $order->estimated_delivery_end->format('d M Y') }}
+                </p>
+
+                <form
+                    action="{{ route('admin.orders.complete', $order) }}"
+                    method="POST"
+                    enctype="multipart/form-data">
+                    @csrf
+
+                    <div style="margin: 20px 0;">
+
+                        <label for="proof_image">
+                            Foto Bukti Pengantaran Kurir *
+                        </label>
+
+                        <input
+                            type="file"
+                            name="proof_image"
+                            id="proof_image"
+                            accept="image/jpeg,image/png,image/webp"
+                            required>
+
+                        @error('proof_image')
+                        <p style="color: red;">{{ $message }}</p>
+                        @enderror
+
+                        <small>
+                            Format JPG, JPEG, PNG, atau WEBP. Maksimal 5 MB.
+                        </small>
+
+                    </div>
+
+                    <div style="margin-bottom: 20px;">
+
+                        <label for="note">
+                            Catatan Admin (Opsional)
+                        </label>
+
+                        <textarea
+                            name="note"
+                            id="note"
+                            rows="3"
+                            maxlength="1000"
+                            placeholder="Catatan terkait bukti pengantaran..."
+                            style="width: 100%; padding: 12px;">{{ old('note') }}</textarea>
+
+                        @error('note')
+                        <p style="color: red;">{{ $message }}</p>
+                        @enderror
+
+                    </div>
+
+                    <button type="submit" class="admin-complete-button">
+                        <i class="bi bi-check-circle"></i>
+                        Complete Order
+                    </button>
+
+                </form>
+
+                @else
+
+                <p style="color: #b7791f;">
+                    <i class="bi bi-clock"></i>
+                    Pesanan belum dapat diselesaikan oleh Admin.
+                    Tanggal ETA akhir:
+                    {{ $order->estimated_delivery_end?->format('d M Y') ?? 'Belum tersedia' }}
+                </p>
+
+                @endif
+
+            </section>
+
+            @endif
 
 
+
+        {{-- ADMIN COMPLETION PROOF --}}
+        @php
+        $adminCompletion = $order->shipmentUpdates
+        ->where('status', 'admin_completed')
+        ->sortByDesc('occurred_at')
+        ->first();
+        @endphp
+
+        @if ($adminCompletion)
+
+        <section class="detail-card detail-card-full" style="margin-top: 24px;">
+
+            <div class="detail-card-title">
+                <i class="bi bi-image"></i>
+                <h2>Admin Completion Proof</h2>
+            </div>
+
+            <div class="info-list">
+
+                <div class="info-row">
+                    <span>Completed By</span>
+                    <strong>{{ $adminCompletion->updatedBy?->name ?? 'Admin' }}</strong>
+                </div>
+
+                <div class="info-row">
+                    <span>Completed At</span>
+                    <strong>
+                        {{ $adminCompletion->occurred_at?->format('d M Y, H:i') ?? '-' }}
+                    </strong>
+                </div>
+
+                <div class="info-row">
+                    <span>Admin Note</span>
+                    <strong>{{ $adminCompletion->note ?? '-' }}</strong>
+                </div>
+
+            </div>
+
+            @if ($adminCompletion->proof_image)
+
+            <div class="proof-box" style="margin-top: 20px;">
+
+                <span>Courier Delivery Proof</span>
+
+                <img
+                    src="{{ route('admin.orders.completion-proof', $order) }}"
+                    alt="Admin completion proof"
+                    style="max-width: 100%; height: auto;">
+            </div>
+
+            @endif
+
+        </section>
+
+        @endif
         </main>
 
     </div>

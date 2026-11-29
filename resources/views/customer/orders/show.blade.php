@@ -48,7 +48,13 @@ $order->status,
 $steps,
 true
 );
-
+// Pemeriksaan apakah tanggal estimasi kedatangan sudah tiba.
+$etaReached = $order->estimated_delivery_end !== null
+&& today()->greaterThanOrEqualTo(
+$order->estimated_delivery_end
+);
+$customerActionsAvailable = $order->status === 'completed'
+|| ($order->status === 'shipped' && $etaReached);
 
 $unreviewedItems = $order->items
 ->filter(fn ($item) => !$item->review)
@@ -162,18 +168,19 @@ $unreviewedItems = $order->items
         @endif
 
         {{-- REVIEW REMINDER --}}
-        @if(
-        $order->status === 'completed'
-        && $unreviewedItems->isNotEmpty()
-        )
+        @if($customerActionsAvailable && $unreviewedItems->isNotEmpty())
 
         <div class="detail-alert detail-alert-success">
 
             <i class="bi bi-star"></i>
 
             <div>
-                <strong>Pesanan selesai! Bagikan pengalamanmu.</strong>
-
+                <strong>
+                    {{ $order->status === 'completed'
+        ? 'Pesanan selesai! Bagikan pengalamanmu.'
+        : 'Estimasi kedatangan telah tiba! Bagikan pengalamanmu.'
+    }}
+                </strong>
                 <p>
                     Kamu masih memiliki
                     {{ $unreviewedItems->count() }}
@@ -304,13 +311,7 @@ $unreviewedItems = $order->items
 
 {{-- DELIVERY STATUS AND CUSTOMER ACTIONS --}}
 
-@if(
-$order->status === 'shipped'
-|| (
-$order->status === 'completed'
-&& $order->completion_reason === 'auto_timeout'
-)
-)
+@if(in_array($order->status, ['shipped', 'completed'], true))
 
 <section class="detail-card">
 
@@ -429,10 +430,94 @@ $order->status === 'completed'
     </div>
 
     @endif
+    {{-- COMPLAINT FORM: ETA REACHED OR COMPLETED --}}
+    @if($customerActionsAvailable && !$activeComplaint)
+
+    <div class="complaint-status-card" style="margin-top: 24px;">
+
+        <div class="complaint-status-heading">
+            <i class="bi bi-exclamation-circle"></i>
+            <h3>Laporkan Masalah Pesanan</h3>
+        </div>
+
+        <p>
+            Apabila tanggal estimasi kedatangan telah tiba atau pesanan
+            sudah selesai, tetapi barang belum diterima atau terdapat
+            masalah, silakan buat laporan.
+        </p>
+
+        <form
+            action="{{ route('orders.complaints.store', $order) }}"
+            method="POST"
+            style="margin-top: 20px;">
+
+            @csrf
+
+            <div style="margin-bottom: 16px;">
+
+                <label for="complaint-category">
+                    Kategori Masalah
+                </label>
+
+                <select
+                    name="category"
+                    id="complaint-category"
+                    required
+                    style="width: 100%; padding: 12px;">
+
+                    <option value="">Pilih kategori</option>
+                    <option value="parcel_not_received">Barang belum diterima</option>
+                    <option value="damaged">Barang rusak</option>
+                    <option value="wrong_item">Barang tidak sesuai</option>
+                    <option value="other">Masalah lainnya</option>
+
+                </select>
+
+                @error('category')
+                <p style="color: red;">{{ $message }}</p>
+                @enderror
+
+            </div>
+
+            <div style="margin-bottom: 16px;">
+
+                <label for="complaint-message">
+                    Jelaskan Masalah
+                </label>
+
+                <textarea
+                    name="message"
+                    id="complaint-message"
+                    rows="4"
+                    maxlength="5000"
+                    required
+                    placeholder="Jelaskan masalah pesanan..."
+                    style="width: 100%; padding: 12px;">{{ old('message') }}</textarea>
+
+                @error('message')
+                <p style="color: red;">{{ $message }}</p>
+                @enderror
+
+            </div>
+
+            <button
+                type="submit"
+                class="detail-primary-button">
+
+                <i class="bi bi-send"></i>
+                KIRIM LAPORAN
+
+            </button>
+
+        </form>
+
+    </div>
+
+    @endif
 
 
     {{-- CONFIRM RECEIPT --}}
-    @if($order->status === 'shipped' && !$activeComplaint)
+    @if($order->status === 'shipped' && $etaReached && !$activeComplaint)
 
     <form
         action="{{ route('orders.confirm-received', $order) }}"
@@ -568,7 +653,7 @@ $order->status === 'completed'
 
                     {{-- PRODUCT REVIEW --}}
 
-                    @if($order->status === 'completed')
+                    @if($customerActionsAvailable)
 
                     <div
                         id="review-item-{{ $item->id }}"
@@ -686,39 +771,30 @@ $order->status === 'completed'
                                     </label>
 
 
-                                    <div class="review-rating-options">
+                                    <div class="review-star-picker" role="radiogroup" aria-label="Rating produk">
 
-                                        @for(
-                                        $rating = 5;
-                                        $rating >= 1;
-                                        $rating--
-                                        )
+                                        @for($rating = 5; $rating >= 1; $rating--)
 
-                                        <label class="review-rating-option">
+                                        <input
+                                            type="radio"
+                                            id="rating-{{ $item->id }}-{{ $rating }}"
+                                            name="rating"
+                                            value="{{ $rating }}"
+                                            {{ old('rating') == $rating ? 'checked' : '' }}
+                                            required>
 
-                                            <input
-                                                type="radio"
-                                                name="rating"
-                                                value="{{ $rating }}"
-                                                {{ old('rating') == $rating
-                                                                                ? 'checked'
-                                                                                : '' }}
-                                                required>
+                                        <label
+                                            for="rating-{{ $item->id }}-{{ $rating }}"
+                                            title="{{ $rating }} bintang"
+                                            aria-label="{{ $rating }} dari 5 bintang">
 
-                                            <span>
-
-                                                {{ $rating }}
-
-                                                <i class="bi bi-star-fill"></i>
-
-                                            </span>
+                                            <i class="bi bi-star-fill"></i>
 
                                         </label>
 
                                         @endfor
 
                                     </div>
-
                                 </div>
 
 
@@ -1655,7 +1731,7 @@ $order->status === 'completed'
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
 
         const mapElement = document.getElementById('shipment-map');
 
@@ -1710,8 +1786,7 @@ $order->status === 'completed'
         });
 
         L.tileLayer(
-            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-            {
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
             }
@@ -1810,15 +1885,15 @@ $order->status === 'completed'
         const originPoint = [origin.lat, origin.lng];
 
         L.marker(originPoint, {
-            icon: originIcon
-        })
-        .addTo(map)
-        .bindPopup(
-            createPopup(
-                'LIFESTYLE Distribution Center',
-                'Pusat pengiriman Banda Aceh'
-            )
-        );
+                icon: originIcon
+            })
+            .addTo(map)
+            .bindPopup(
+                createPopup(
+                    'LIFESTYLE Distribution Center',
+                    'Pusat pengiriman Banda Aceh'
+                )
+            );
 
         // =============================================
         // DESTINATION VALIDATION
@@ -1832,7 +1907,7 @@ $order->status === 'completed'
                 position: 'topright'
             });
 
-            notice.onAdd = function () {
+            notice.onAdd = function() {
 
                 const element = L.DomUtil.create('div');
 
@@ -1851,7 +1926,7 @@ $order->status === 'completed'
 
             notice.addTo(map);
 
-            setTimeout(function () {
+            setTimeout(function() {
                 map.invalidateSize();
             }, 200);
 
@@ -1868,15 +1943,15 @@ $order->status === 'completed'
         // =============================================
 
         L.marker(destinationPoint, {
-            icon: destinationIcon
-        })
-        .addTo(map)
-        .bindPopup(
-            createPopup(
-                'Delivery Destination',
-                destination.label
-            )
-        );
+                icon: destinationIcon
+            })
+            .addTo(map)
+            .bindPopup(
+                createPopup(
+                    'Delivery Destination',
+                    destination.label
+                )
+            );
 
         // =============================================
         // ILLUSTRATIVE ROUTE LINE
@@ -1888,8 +1963,7 @@ $order->status === 'completed'
         ];
 
         const routeLine = L.polyline(
-            routeCoordinates,
-            {
+            routeCoordinates, {
                 color: '#64748b',
                 weight: 4,
                 opacity: 0.85,
@@ -1917,31 +1991,30 @@ $order->status === 'completed'
         ];
 
         L.marker(packagePosition, {
-            icon: packageIcon,
-            zIndexOffset: 1000
-        })
-        .addTo(map)
-        .bindPopup(
-            createPopup(
-                'Estimated Package Position',
-                `Shipment progress: ${progress}%`
+                icon: packageIcon,
+                zIndexOffset: 1000
+            })
+            .addTo(map)
+            .bindPopup(
+                createPopup(
+                    'Estimated Package Position',
+                    `Shipment progress: ${progress}%`
+                )
             )
-        )
-        .openPopup();
+            .openPopup();
 
         // =============================================
         // FIT MAP TO ROUTE
         // =============================================
 
         map.fitBounds(
-            routeLine.getBounds(),
-            {
+            routeLine.getBounds(), {
                 padding: [40, 40],
                 maxZoom: 10
             }
         );
 
-        setTimeout(function () {
+        setTimeout(function() {
             map.invalidateSize();
         }, 200);
 

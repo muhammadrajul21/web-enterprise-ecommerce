@@ -128,8 +128,8 @@
                     </h1>
 
                     <p>
-                        Kelola pengiriman, nomor resi, dan verifikasi
-                        Proof of Delivery dari pihak kurir.
+                        Kelola pengiriman, perbarui nomor resi, dan pantau
+                        status pengiriman pelanggan.
                     </p>
 
                 </div>
@@ -621,10 +621,11 @@
                                     <h3>Menunggu Konfirmasi Penerimaan</h3>
 
                                     <p>
-                                        Pesanan sudah dikirim. Staff tidak perlu mengunggah
-                                        foto Proof of Delivery atau memasukkan koordinat.
-                                        Pelanggan dapat mengonfirmasi penerimaan barang
-                                        atau mengajukan komplain jika paket belum diterima.
+                                        Pesanan sudah dikirim. Staff bertugas memperbarui
+                                        informasi pengiriman dan nomor resi. Customer dapat
+                                        mengonfirmasi penerimaan mulai tanggal estimasi kedatangan.
+                                        Jika barang belum diterima setelah tanggal estimasi tiba,
+                                        Customer dapat mengajukan komplain.
                                     </p>
                                 </div>
                             </div>
@@ -664,10 +665,14 @@
 
                             <p>
                                 <i class="bi bi-info-circle"></i>
-                                Pesanan akan selesai setelah pelanggan mengonfirmasi
-                                penerimaan atau setelah masa tenggang berakhir tanpa
-                                komplain aktif. Jika ada komplain, Admin akan meninjau
-                                laporan dan berkoordinasi dengan Staff.
+                                Customer dapat mengonfirmasi penerimaan mulai tanggal estimasi kedatangan.
+
+                                Jika Customer belum mengonfirmasi setelah ETA akhir terlewati,
+                                Admin dapat menyelesaikan pesanan secara manual dengan bukti foto
+                                dari kurir.
+
+                                Jika terdapat komplain aktif, Admin harus meninjau laporan
+                                terlebih dahulu sebelum menyelesaikan pesanan.
                             </p>
 
                         </div>
@@ -788,26 +793,33 @@
                                     </h3>
 
 
-                                    @if ($delivery)
+                                    @if ($order->completion_reason === 'customer_confirmed')
+                                    <p>
+                                        Customer telah mengonfirmasi penerimaan pesanan.
+                                        Status pesanan sekarang Completed.
+                                    </p>
+
+                                    @elseif ($order->completion_reason === 'admin_manual')
 
                                     <p>
-                                        Proof of Delivery telah
-                                        diverifikasi. Barang telah
-                                        diterima customer dan status
-                                        order otomatis berubah menjadi
-                                        completed.
+                                        Pesanan telah diselesaikan secara manual oleh Admin
+                                        setelah pemeriksaan bukti pengantaran dari kurir.
+                                    </p>
+
+                                    @elseif ($delivery)
+
+                                    <p>
+                                        Bukti pengantaran telah tercatat.
+                                        Pesanan sudah berstatus Completed.
                                     </p>
 
                                     @else
 
                                     <p>
-                                        Order ini sudah berstatus
-                                        completed sebelum fitur
-                                        Proof of Delivery diterapkan.
+                                        Pesanan ini sudah berstatus Completed.
                                     </p>
 
                                     @endif
-
                                 </div>
 
                             </div>
@@ -904,7 +916,7 @@
                             <div class="delivery-proof-preview">
 
                                 <span>
-                                    PROOF OF DELIVERY
+                                    BUKTI PENGIRIMAN
                                 </span>
 
                                 <a
@@ -919,7 +931,7 @@
                                                         'storage/' .
                                                         $delivery->proof_image
                                                     ) }}"
-                                        alt="Proof of delivery">
+                                        alt="Bukti pengiriman">
 
                                 </a>
 
@@ -937,11 +949,19 @@
                                 <h3>
                                     Order Completed
                                 </h3>
-
                                 <p>
-                                    Order sudah selesai tetapi tidak
-                                    memiliki data Proof of Delivery
-                                    karena berasal dari transaksi lama.
+                                    @if ($order->completion_reason === 'customer_confirmed')
+                                    Customer telah mengonfirmasi penerimaan pesanan.
+                                    Status pesanan sekarang Completed.
+
+                                    @elseif ($order->completion_reason === 'admin_manual')
+                                    Pesanan telah diselesaikan secara manual oleh Admin
+                                    setelah pemeriksaan bukti pengantaran dari kurir.
+
+                                    @else
+                                    Pesanan sudah berstatus Completed.
+                                    Tidak ada catatan bukti pengiriman pada riwayat ini.
+                                    @endif
                                 </p>
 
                             </div>

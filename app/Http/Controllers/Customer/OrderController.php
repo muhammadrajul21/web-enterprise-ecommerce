@@ -251,7 +251,7 @@ class OrderController extends Controller
 
             $cityMatches = array_values(array_filter(
                 $regions,
-                fn ($region) => in_array(
+                fn($region) => in_array(
                     $cityKey,
                     $region['city_keys'],
                     true
@@ -285,7 +285,6 @@ class OrderController extends Controller
             $trackingProgress = 100;
 
             $trackingStageLabel = 'Pesanan telah selesai';
-
         } elseif ($order->shipped_at) {
 
             if ($order->estimated_delivery_end) {
@@ -311,12 +310,10 @@ class OrderController extends Controller
                     $trackingProgress = (int) round(
                         15 + (75 * $ratio)
                     );
-
                 } else {
 
                     $trackingProgress = 85;
                 }
-
             } else {
 
                 $trackingProgress = 55;
@@ -325,11 +322,9 @@ class OrderController extends Controller
             if ($trackingProgress >= 75) {
 
                 $trackingStageLabel = 'Mendekati area tujuan';
-
             } elseif ($trackingProgress >= 40) {
 
                 $trackingStageLabel = 'Dalam perjalanan';
-
             } else {
 
                 $trackingStageLabel = 'Paket baru diberangkatkan';
@@ -351,8 +346,8 @@ class OrderController extends Controller
 
                 'label' => trim(
                     ($order->shipping_city ?: $destination['city_label'])
-                    . ', '
-                    . ($order->shipping_province ?: $destination['province_label'])
+                        . ', '
+                        . ($order->shipping_province ?: $destination['province_label'])
                 ),
             ] : null,
 
@@ -406,6 +401,15 @@ class OrderController extends Controller
                 'Hanya pesanan yang sedang dikirim yang dapat dikonfirmasi.'
             );
         }
+        if (
+            !$order->estimated_delivery_end
+            || today()->lt($order->estimated_delivery_end)
+        ) {
+            return back()->with(
+                'error',
+                'Konfirmasi penerimaan hanya tersedia mulai tanggal estimasi kedatangan.'
+            );
+        }
 
         $confirmed = DB::transaction(function () use ($order) {
 
@@ -414,6 +418,12 @@ class OrderController extends Controller
                 ->findOrFail($order->id);
 
             if ($lockedOrder->status !== 'shipped') {
+                return false;
+            }
+            if (
+                !$lockedOrder->estimated_delivery_end
+                || today()->lt($lockedOrder->estimated_delivery_end)
+            ) {
                 return false;
             }
 
@@ -470,10 +480,13 @@ class OrderController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($order->id);
 
-            $eligible = $lockedOrder->status === 'shipped'
+            $eligible = $lockedOrder->status === 'completed'
                 || (
-                    $lockedOrder->status === 'completed'
-                    && $lockedOrder->completion_reason === 'auto_timeout'
+                    $lockedOrder->status === 'shipped'
+                    && $lockedOrder->estimated_delivery_end !== null
+                    && today()->greaterThanOrEqualTo(
+                        $lockedOrder->estimated_delivery_end
+                    )
                 );
 
             if (!$eligible) {
@@ -502,7 +515,7 @@ class OrderController extends Controller
         if ($result === 'ineligible') {
             return back()->with(
                 'error',
-                'Komplain hanya dapat diajukan untuk pesanan yang sedang dikirim atau selesai otomatis.'
+                'Komplain hanya dapat diajukan setelah tanggal estimasi kedatangan tiba.'
             );
         }
 

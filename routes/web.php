@@ -917,7 +917,7 @@ Route::get('/product/{slug}', function ($slug) {
             'reviews',
             'reviewCount',
             'averageRating',
-             'isWishlisted'
+            'isWishlisted'
         )
     );
 })->name('product.detail');
@@ -1378,7 +1378,10 @@ Route::middleware('auth')
                     [AdminDashboardController::class, 'index']
                 )->name('admin.dashboard');
 
-
+                Route::get(
+                    '/notifications/{notification}',
+                    [AdminDashboardController::class, 'openNotification']
+                )->name('admin.notifications.open');
                 /*
         |--------------------------------------------------------------------------
         | PRODUCTS
@@ -1426,6 +1429,14 @@ Route::middleware('auth')
                     '/orders/{order}',
                     [OrderController::class, 'show']
                 )->name('admin.orders.show');
+                Route::post(
+                    '/orders/{order}/complete',
+                    [OrderController::class, 'complete']
+                )->name('admin.orders.complete');
+                Route::get(
+                    '/orders/{order}/completion-proof',
+                    [OrderController::class, 'completionProof']
+                )->name('admin.orders.completion-proof');
                 /*
                 |--------------------------------------------------------------------------
                 | ORDER COMPLAINTS

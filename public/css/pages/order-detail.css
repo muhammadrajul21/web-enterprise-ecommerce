@@ -847,54 +847,55 @@
 
 
 /* =========================================================
-   RATING OPTIONS
+   INTERACTIVE STAR RATING
 ========================================================= */
 
-.review-rating-options {
+.review-star-picker {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
 }
 
-.review-rating-option {
-    cursor: pointer;
-}
-
-.review-rating-option input {
+.review-star-picker input {
     position: absolute;
     opacity: 0;
-    pointer-events: none;
+    width: 1px;
+    height: 1px;
 }
 
-.review-rating-option span {
-    min-width: 58px;
-    height: 42px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-
-    border: 1px solid #d6d6d6;
-    background: #ffffff;
-
-    font-size: 13px;
-    font-weight: 700;
-
+.review-star-picker label {
+    cursor: pointer;
+    font-size: 32px;
+    color: #d1d5db;
     transition:
-        background 0.2s ease,
         color 0.2s ease,
-        border-color 0.2s ease;
+        transform 0.2s ease;
 }
 
-.review-rating-option span:hover {
-    border-color: #111111;
+.review-star-picker label:hover {
+    transform: scale(1.15);
 }
 
-.review-rating-option input:checked + span {
-    background: #111111;
-    border-color: #111111;
-    color: #ffffff;
+/* Bintang yang dipilih dan bintang di bawahnya */
+.review-star-picker input:checked + label,
+.review-star-picker input:checked + label ~ input + label {
+    color: #f5b301;
+}
+
+/* Efek ketika bintang diarahkan mouse */
+.review-star-picker label:hover,
+.review-star-picker label:hover ~ input + label {
+    color: #f5b301;
+}
+
+/* Fokus keyboard */
+.review-star-picker input:focus-visible + label {
+    outline: 2px solid #f5b301;
+    outline-offset: 4px;
+    border-radius: 4px;
 }
 
 

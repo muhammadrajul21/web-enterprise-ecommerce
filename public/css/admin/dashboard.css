@@ -809,3 +809,131 @@ button {
     }
 
 }
+/* =========================================
+   ADMIN NOTIFICATION
+========================================= */
+
+.admin-notification-dropdown {
+    position: relative;
+    margin-left: auto;
+    z-index: 100;
+}
+
+.admin-notification-trigger {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111;
+    color: #fff;
+    font-size: 23px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.admin-notification-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.notification-count {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #dc2626;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-notification-panel {
+    position: absolute;
+    top: 68px;
+    right: 0;
+    width: 370px;
+    max-width: calc(100vw - 40px);
+    max-height: 440px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 10px 30px rgba(0,0,0,.12);
+}
+
+.notification-panel-header {
+    display: flex;
+    justify-content: space-between;
+    padding: 17px;
+    border-bottom: 1px solid #eee;
+}
+
+.notification-panel-header span {
+    color: #777;
+    font-size: 11px;
+}
+
+.notification-item {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding: 17px;
+    color: #222;
+    text-decoration: none;
+    border-bottom: 1px solid #eee;
+}
+
+.notification-item:hover,
+.notification-item.unread {
+    background: #f7f7f7;
+}
+
+.notification-item-icon {
+    color: #b7791f;
+    font-size: 20px;
+}
+
+.notification-item-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.notification-item-content strong {
+    font-size: 13px;
+}
+
+.notification-item-content p {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #666;
+}
+
+.notification-item-content small {
+    font-size: 10px;
+    color: #888;
+}
+
+.notification-unread-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #dc2626;
+}
+
+.notification-empty {
+    padding: 30px;
+    text-align: center;
+    color: #888;
+}
+
+.notification-empty i {
+    font-size: 25px;
+}

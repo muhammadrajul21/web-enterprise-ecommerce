@@ -86,10 +86,18 @@ class ReviewController extends Controller
                 /*
                  * Review hanya boleh setelah order selesai.
                  */
-                if ($lockedOrder->status !== 'completed') {
+                $canReview = $lockedOrder->status === 'completed'
+                    || (
+                        $lockedOrder->status === 'shipped'
+                        && $lockedOrder->estimated_delivery_end !== null
+                        && today()->greaterThanOrEqualTo(
+                            $lockedOrder->estimated_delivery_end
+                        )
+                    );
 
+                if (!$canReview) {
                     throw new \RuntimeException(
-                        'Review hanya dapat diberikan setelah pesanan selesai.'
+                        'Review hanya dapat diberikan setelah tanggal estimasi kedatangan.'
                     );
                 }
 
@@ -138,22 +146,21 @@ class ReviewController extends Controller
 
                 Review::create([
                     'user_id' =>
-                        auth()->id(),
+                    auth()->id(),
 
                     'order_item_id' =>
-                        $lockedItem->id,
+                    $lockedItem->id,
 
                     'rating' =>
-                        $validated['rating'],
+                    $validated['rating'],
 
                     'review' =>
-                        $validated['review']
+                    $validated['review']
                         ?: null,
 
                     'is_visible' =>
-                        true,
+                    true,
                 ]);
-
             });
 
 
@@ -161,14 +168,12 @@ class ReviewController extends Controller
                 'success',
                 'Review berhasil dikirim.'
             );
-
         } catch (\RuntimeException $exception) {
 
             return back()->with(
                 'error',
                 $exception->getMessage()
             );
-
         }
     }
 }

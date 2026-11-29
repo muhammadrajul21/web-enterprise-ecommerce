@@ -131,6 +131,16 @@
                     Orders
 
                 </a>
+                {{-- COMPLAINTS --}}
+                <a
+                    href="{{ route('admin.complaints.index') }}"
+                    class="{{ request()->routeIs('admin.complaints.*') ? 'active' : '' }}">
+
+                    <i class="bi bi-chat-left-text"></i>
+
+                    Complaints
+
+                </a>
 
 
                 {{-- PAYMENTS --}}

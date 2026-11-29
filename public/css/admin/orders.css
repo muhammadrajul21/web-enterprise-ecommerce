@@ -1877,3 +1877,29 @@ select {
     }
 
 }
+/* ADMIN MANUAL ORDER COMPLETION */
+.admin-complete-button {
+    width: 100%;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border: 1px solid #111;
+    background: #111;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.admin-complete-button:hover {
+    background: #333;
+}
+
+.admin-complete-button:focus-visible {
+    outline: 3px solid #999;
+    outline-offset: 3px;
+}
